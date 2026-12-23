@@ -153,8 +153,8 @@ msgstr "PPE FOE 硬件流表状态"
 msgid "%d bound / %d active entries"
 msgstr "%d 条硬绑定 / %d 条活跃"
 
-msgid "L2B %d · IPv4 %d · IPv6 %d · UNB %d · FIN %d"
-msgstr "L2B 桥接 %d · IPv4 %d · IPv6 %d · 学习中 %d · 回收中 %d"
+msgid "IPv4 %d · IPv6 %d · TCP %d · UDP %d · SW %d"
+msgstr "IPv4 %d · IPv6 %d · TCP %d · UDP %d · 软加速 %d"
 
 msgid "Hardware Forwarding Throughput (WAN & LAN/Wi-Fi)"
 msgstr "硬件转发实时吞吐（WAN 与内网/无线）"

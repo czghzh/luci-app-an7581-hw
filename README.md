@@ -8,7 +8,7 @@
 
 - **SoC / 四核 1.2GHz A53 负载与温度**：实时展示 `CPU0`~`CPU3` 占用率、总占用率、系统平均负载（`/proc/stat`、`/proc/loadavg`）、CPU 动态频率，以及 CPU、Die 与双频 Wi-Fi（`2.4G`/`5G`）温度传感器。
 - **EN7572 BOSA 光功率 / 温度摘要**：读取 xPON 调试接口（`/sys/kernel/debug/airoha-xpon-pon0/`，不可用时自动回退 `ponctl --device pon0 status --json`）的 RX/TX 光功率、模块温度、供电电压与 ONU 注册状态（O1~O5）；未接入光纤时自动隐藏 `-40 dBm` 底噪，保留温度与电压读数。
-- **双擎 PPE 与 QDMA 16K SRAM 引擎**：读取 `/sys/kernel/debug/ppe/{config,bind_rate,entries}`，实时展示 `PPE0`/`PPE1` 状态、5 包快速绑定门限（`L2B`/`L3`）、`16384` 条 SRAM FOE 流表活跃与细分（`L2B`/`IPv4`/`IPv6`/`UNB`/`FIN`）、WAN 上/下行及 LAN/Wi-Fi 硬件转发吞吐（Mbps），以及四核 SMP 中断硬隔离（`CPU0 QDMA0 · CPU1 QDMA1 · CPU2 NPU/Wi-Fi · CPU3 USB`）、`RPS` 开关与 NPU 看门狗超时计数。
+- **双擎 PPE 与 QDMA 16K SRAM 引擎**：读取 `/sys/kernel/debug/ppe/{config,bind_rate}` 与 `/proc/net/nf_conntrack`（6 秒内存缓存，避免周期性扫描 debugfs 争抢 `ppe_lock` 自旋锁），实时展示 `PPE0`/`PPE1` 状态、5 包快速绑定门限（`L2B`/`L3`）、`16384` 条 SRAM 流表容量、活跃连接总数与 `[HW_OFFLOAD]` 硬件加速细分（`IPv4`/`IPv6`/`TCP`/`UDP`/`软加速`）、WAN 上/下行及 LAN/Wi-Fi 硬件转发吞吐（Mbps），以及四核 SMP 中断硬隔离（`CPU0 QDMA0 · CPU1 QDMA1 · CPU2 NPU/Wi-Fi · CPU3 USB`）、`RPS` 开关与 NPU 看门狗超时计数。
 - **MT7916 无线硬件加速（WED1 TX + 98K NPU Direct RX）**：
   - 下行发送（`WED1`）：读取 `/sys/kernel/debug/wed1/txinfo` 与 `/sys/kernel/debug/ieee80211/phy{0,1}/mt76/tx_stats`，实时展示 `Ring0`（2.4G）与 `Ring1`（5G）硬发送 MSDU 包率（pps）、4096 Token 池、BA 失配与环索引；
   - 上行直通（`98K NPU`）：读取 `/sys/kernel/debug/ieee80211/phy1/mt76/npu_rx` 与 NPU 核心频率信息，展示 `8× RV32 @ 800MHz` 状态、PPE 建流学习计数、双频慢路径首包数、异常描述符计数与专用内存池（`PKT`/`RV32`/`BA`）。

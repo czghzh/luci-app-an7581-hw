@@ -664,12 +664,12 @@ function renderPortsAndEnginesSection(data, prev, dtSec) {
 					_('%d bound / %d active entries').format(
 						ppe.flows_bound || 0, ppe.flows_total || 0)),
 				E('div', { 'class': 'an7581-hw-muted an7581-hw-mono' },
-					_('L2B %d · IPv4 %d · IPv6 %d · UNB %d · FIN %d').format(
-						ppe.bound_l2b || 0,
+					_('IPv4 %d · IPv6 %d · TCP %d · UDP %d · SW %d').format(
 						ppe.bound_ipv4 || 0,
 						ppe.bound_ipv6 || 0,
-						ppe.flows_unbind || 0,
-						ppe.flows_fin || 0
+						ppe.bound_tcp || 0,
+						ppe.bound_udp || 0,
+						ppe.flows_sw_offload || 0
 					))
 			]),
 			E('div', { 'class': 'an7581-hw-pp-card' }, [

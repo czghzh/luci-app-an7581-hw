@@ -611,7 +611,73 @@ function read_smp_and_irqs() {
 	return smp;
 }
 
-function read_ppe(ports) {
+let flow_cache = {
+	ts: -100,
+	flows_total: 0,
+	flows_bound: 0,
+	flows_sw_offload: 0,
+	bound_ipv4: 0,
+	bound_ipv6: 0,
+	bound_tcp: 0,
+	bound_udp: 0
+};
+
+function read_flow_stats(now_uptime) {
+	let live_total = read_num('/proc/sys/net/netfilter/nf_conntrack_count');
+
+	if (live_total != null)
+		flow_cache.flows_total = live_total;
+
+	let need_refresh = (flow_cache.ts < 0 ||
+		now_uptime == null ||
+		(now_uptime - flow_cache.ts) < 0 ||
+		(now_uptime - flow_cache.ts) >= 6.0);
+
+	if (!need_refresh)
+		return flow_cache;
+
+	let ct = readfile('/proc/net/nf_conntrack');
+
+	if (ct == null)
+		return flow_cache;
+
+	let hw_parts = split(ct, '[HW_OFFLOAD]');
+	let hw = length(hw_parts) - 1;
+	let v4 = 0;
+	let v6 = 0;
+	let tcp = 0;
+	let udp = 0;
+
+	for (let i = 0; i < hw; i++) {
+		let chunk = hw_parts[i];
+		let nl = rindex(chunk, '\n');
+		let head = (nl >= 0) ? substr(chunk, nl + 1, 28) : substr(chunk, 0, 28);
+
+		if (substr(head, 0, 4) == 'ipv6')
+			v6++;
+		else
+			v4++;
+
+		if (index(head, 'tcp') >= 0)
+			tcp++;
+		else if (index(head, 'udp') >= 0)
+			udp++;
+	}
+
+	let sw = length(split(ct, ' [OFFLOAD] ')) - 1;
+
+	flow_cache.ts = (now_uptime != null) ? now_uptime : 0;
+	flow_cache.flows_bound = hw;
+	flow_cache.flows_sw_offload = sw;
+	flow_cache.bound_ipv4 = v4;
+	flow_cache.bound_ipv6 = v6;
+	flow_cache.bound_tcp = tcp;
+	flow_cache.bound_udp = udp;
+
+	return flow_cache;
+}
+
+function read_ppe(ports, uptime_sec) {
 	let ppe = {
 		available: false,
 		initialized: false,
@@ -621,13 +687,11 @@ function read_ppe(ports) {
 		bind_rate_l3: 0,
 		flows_total: 0,
 		flows_bound: 0,
-		flows_unbind: 0,
-		flows_fin: 0,
-		bound_l2b: 0,
+		flows_sw_offload: 0,
 		bound_ipv4: 0,
 		bound_ipv6: 0,
-		foe_packets: 0,
-		foe_bytes: 0,
+		bound_tcp: 0,
+		bound_udp: 0,
 		wan_rx_bytes: 0,
 		wan_rx_pkts: 0,
 		wan_tx_bytes: 0,
@@ -664,41 +728,15 @@ function read_ppe(ports) {
 		}
 	}
 
-	let entries_txt = readfile('/sys/kernel/debug/ppe/entries');
+	let fs = read_flow_stats(uptime_sec);
 
-	if (entries_txt) {
-		for (let line in split(entries_txt, '\n')) {
-			let em = match(line, /^[0-9a-fA-F]+\s+(BND|UNB|FIN)\s+(.+?)\s+(orig=|eth=)/);
-
-			if (!em)
-				continue;
-
-			let state = em[1];
-			let ftype = em[2];
-
-			ppe.flows_total++;
-			if (state == 'BND') {
-				ppe.flows_bound++;
-				if (index(ftype, 'L2B') >= 0)
-					ppe.bound_l2b++;
-				else if (index(ftype, 'IPv6') >= 0 || index(ftype, '6RD') >= 0)
-					ppe.bound_ipv6++;
-				else if (index(ftype, 'IPv4') >= 0 || index(ftype, 'DS-LITE') >= 0)
-					ppe.bound_ipv4++;
-			} else if (state == 'UNB') {
-				ppe.flows_unbind++;
-			} else if (state == 'FIN') {
-				ppe.flows_fin++;
-			}
-
-			let sm = match(line, /packets=(\d+)\s+bytes=(\d+)/);
-
-			if (sm) {
-				ppe.foe_packets += +sm[1];
-				ppe.foe_bytes += +sm[2];
-			}
-		}
-	}
+	ppe.flows_total = fs.flows_total;
+	ppe.flows_bound = fs.flows_bound;
+	ppe.flows_sw_offload = fs.flows_sw_offload;
+	ppe.bound_ipv4 = fs.bound_ipv4;
+	ppe.bound_ipv6 = fs.bound_ipv6;
+	ppe.bound_tcp = fs.bound_tcp;
+	ppe.bound_udp = fs.bound_udp;
 
 	for (let p in ports) {
 		if (p.is_pon) {
@@ -926,14 +964,15 @@ function read_ports() {
 const methods = {
 	status: {
 		call: function() {
+			let uptime = read_uptime();
 			let ports = read_ports();
 
 			return {
-				uptime: read_uptime(),
+				uptime: uptime,
 				cpu: read_cpu(),
 				memory: read_memory(),
 				optical: read_optical(),
-				ppe: read_ppe(ports),
+				ppe: read_ppe(ports, uptime),
 				wifi_hw: read_wifi_hw(),
 				ports: ports
 			};

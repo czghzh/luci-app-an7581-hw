@@ -9,7 +9,7 @@ LUCI_DEPENDS:=+luci-base +rpcd-mod-ucode +ucode-mod-fs
 LUCI_PKGARCH:=all
 LUCI_URL:=https://github.com/czghzh/luci-app-an7581-hw
 
-PKG_VERSION:=1.0.0
+PKG_VERSION:=1.0.1
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=czghzh <czghzh@users.noreply.github.com>

@@ -146,7 +146,7 @@ msgstr ""
 msgid "%d bound / %d active entries"
 msgstr ""
 
-msgid "L2B %d · IPv4 %d · IPv6 %d · UNB %d · FIN %d"
+msgid "IPv4 %d · IPv6 %d · TCP %d · UDP %d · SW %d"
 msgstr ""
 
 msgid "Hardware Forwarding Throughput (WAN & LAN/Wi-Fi)"
